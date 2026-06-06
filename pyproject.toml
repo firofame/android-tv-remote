@@ -1,0 +1,11 @@
+[project]
+name = "remote"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "androidtvremote2>=0.3.1",
+    "python-dotenv>=1.2.2",
+    "zeroconf>=0.149.16",
+]
