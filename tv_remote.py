@@ -77,16 +77,13 @@ class Config:
     key_file: str
 
 
-DEFAULT_TV_HOST = "192.168.1.1"
-
-
 def load_config(env: dict[str, str] | None = None) -> Config:
     """Read configuration from the environment (and .env if present)."""
     if env is None:
         load_dotenv()
         env = dict(os.environ)
     return Config(
-        host=env.get("TV_HOST", "").strip() or DEFAULT_TV_HOST,
+        host=env.get("TV_HOST", "").strip(),
         cert_file=env.get("CERT_FILE", "./certs/tv_cert.pem"),
         key_file=env.get("KEY_FILE", "./certs/tv_key.pem"),
     )
@@ -328,24 +325,26 @@ async def async_main(
         return EXIT_CONFIG
 
     remote = remote_factory(config)
-    if args.mode == "pair":
-        return await run_pair(remote, config)
-
-    code = await connect(remote)
-    if code != EXIT_OK:
-        return code
     try:
-        if args.mode == "recover":
-            await run_recover(remote)
-        else:
-            await run_interactive(remote)
-    except ConnectionClosed:
-        print(">>> Lost connection to the TV.")
-        return EXIT_CONNECT
-    finally:
-        remote.disconnect()
+        if args.mode == "pair":
+            return await run_pair(remote, config)
+
+        code = await connect(remote)
+        if code != EXIT_OK:
+            return code
+        try:
+            if args.mode == "recover":
+                await run_recover(remote)
+            else:
+                await run_interactive(remote)
+        except ConnectionClosed:
+            print(">>> Lost connection to the TV.")
+            return EXIT_CONNECT
         print(">>> Disconnected.")
-    return EXIT_OK
+        return EXIT_OK
+    finally:
+        # Also on failed/timed-out connects and pairing, so no half-open socket is left.
+        remote.disconnect()
 
 
 def main() -> None:
