@@ -30,7 +30,7 @@ cp .env.example .env
 Edit `.env`:
 
 ```env
-TV_HOST=192.168.1.100       # Your TV's local IP address
+TV_HOST=192.168.1.1         # Your TV's local IP address (default: 192.168.1.1)
 CERT_FILE=./certs/tv_cert.pem
 KEY_FILE=./certs/tv_key.pem
 ```
@@ -96,7 +96,7 @@ Anything else is sent as a raw keycode (e.g. `volume_up`, `mute`); unknown keyco
 
 ### Exit codes
 
-`0` success · `2` config error (missing `TV_HOST` or certs) · `3` connection failure/timeout · `4` auth/pairing needed.
+`0` success · `2` config error (missing certs) · `3` connection failure/timeout · `4` auth/pairing needed.
 `scan_devices.py` exits `1` when no devices are found.
 
 ## Development

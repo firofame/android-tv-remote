@@ -22,7 +22,7 @@ def inputs(*lines):
 
 def test_load_config_defaults():
     cfg = tr.load_config({})
-    assert cfg == tr.Config("", "./certs/tv_cert.pem", "./certs/tv_key.pem")
+    assert cfg == tr.Config("192.168.1.1", "./certs/tv_cert.pem", "./certs/tv_key.pem")
 
 
 def test_load_config_from_env():

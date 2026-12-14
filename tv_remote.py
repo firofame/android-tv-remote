@@ -77,13 +77,16 @@ class Config:
     key_file: str
 
 
+DEFAULT_TV_HOST = "192.168.1.1"
+
+
 def load_config(env: dict[str, str] | None = None) -> Config:
     """Read configuration from the environment (and .env if present)."""
     if env is None:
         load_dotenv()
         env = dict(os.environ)
     return Config(
-        host=env.get("TV_HOST", "").strip(),
+        host=env.get("TV_HOST", "").strip() or DEFAULT_TV_HOST,
         cert_file=env.get("CERT_FILE", "./certs/tv_cert.pem"),
         key_file=env.get("KEY_FILE", "./certs/tv_key.pem"),
     )
