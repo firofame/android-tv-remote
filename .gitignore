@@ -19,3 +19,8 @@ venv/
 # IDE
 .vscode/
 .idea/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+certs/

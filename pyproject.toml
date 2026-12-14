@@ -1,11 +1,41 @@
 [project]
-name = "remote"
-version = "0.1.0"
-description = "Add your description here"
+name = "android-tv-remote"
+version = "0.2.0"
+description = "Control an Android/Google TV over the LAN and recover a broken launcher."
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "androidtvremote2>=0.3.1",
     "python-dotenv>=1.2.2",
     "zeroconf>=0.149.16",
 ]
+
+[project.scripts]
+tv-remote = "tv_remote:main"
+tv-scan = "scan_devices:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["tv_remote.py", "scan_devices.py"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "BLE"]

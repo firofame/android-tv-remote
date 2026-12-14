@@ -1,3 +1,0 @@
-androidtvremote2
-python-dotenv
-zeroconf
