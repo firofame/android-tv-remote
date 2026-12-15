@@ -30,7 +30,7 @@ cp .env.example .env
 Edit `.env`:
 
 ```env
-TV_HOST=192.168.1.1         # Your TV's local IP address (default: 192.168.1.1)
+TV_HOST=192.168.1.1         # Your TV's local IP address (required)
 CERT_FILE=./certs/tv_cert.pem
 KEY_FILE=./certs/tv_key.pem
 ```

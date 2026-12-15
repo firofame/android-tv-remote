@@ -22,7 +22,15 @@ def inputs(*lines):
 
 def test_load_config_defaults():
     cfg = tr.load_config({})
-    assert cfg == tr.Config("192.168.1.1", "./certs/tv_cert.pem", "./certs/tv_key.pem")
+    assert cfg == tr.Config("", "./certs/tv_cert.pem", "./certs/tv_key.pem")
+
+
+def test_unset_tv_host_is_a_config_error(tmp_path):
+    (tmp_path / "c").write_text("x")
+    (tmp_path / "k").write_text("x")
+    cfg = tr.load_config({"CERT_FILE": str(tmp_path / "c"), "KEY_FILE": str(tmp_path / "k")})
+    problems = tr.validate_config(cfg)
+    assert len(problems) == 1 and "TV_HOST" in problems[0]
 
 
 def test_load_config_from_env():
@@ -241,6 +249,7 @@ async def test_main_connect_failure(good_config):
     remote = FakeRemote(connect_exc=CannotConnect("nope"))
     code = await tr.async_main([], config=good_config, remote_factory=lambda c: remote)
     assert code == tr.EXIT_CONNECT
+    assert remote.disconnected
 
 
 async def test_main_lost_connection(good_config, monkeypatch):
