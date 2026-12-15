@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import math
 import sys
 
 from zeroconf import IPVersion, ServiceStateChange
@@ -121,8 +122,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "timeout", nargs="?", type=float, default=10, help="scan duration in seconds (default 10)"
     )
     args = parser.parse_args(argv)
-    if args.timeout <= 0:
-        parser.error("timeout must be positive")
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        parser.error("timeout must be a positive finite number")
     return args
 
 

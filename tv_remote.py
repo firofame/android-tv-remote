@@ -84,8 +84,8 @@ def load_config(env: dict[str, str] | None = None) -> Config:
         env = dict(os.environ)
     return Config(
         host=env.get("TV_HOST", "").strip(),
-        cert_file=env.get("CERT_FILE", "./certs/tv_cert.pem"),
-        key_file=env.get("KEY_FILE", "./certs/tv_key.pem"),
+        cert_file=(env.get("CERT_FILE") or "").strip() or "./certs/tv_cert.pem",
+        key_file=(env.get("KEY_FILE") or "").strip() or "./certs/tv_key.pem",
     )
 
 
@@ -119,6 +119,11 @@ def safe_send(action: Callable[..., None], *args: str) -> bool:
         return False
     except ConnectionClosed as e:
         print(f"  !! Connection closed: {e}")
+        raise
+    except (CannotConnect, OSError, RuntimeError) as e:
+        # A dying transport can surface as any of these on write; treat it as
+        # a lost connection instead of crashing with a traceback.
+        print(f"  !! Connection lost: {e or type(e).__name__}")
         raise
     return True
 
@@ -216,8 +221,9 @@ def handle_command(remote: AndroidTVRemote, raw: str) -> bool | None:
     raw = raw.strip()
     if not raw:
         return False
-    cmd = raw.split()[0].lower()
-    arg = raw[len(cmd) :].strip()  # preserve case of argument
+    parts = raw.split(None, 1)
+    cmd = parts[0].lower()
+    arg = parts[1].strip() if len(parts) > 1 else ""  # preserve case of argument
 
     if cmd in ("quit", "q", "exit"):
         return None
@@ -228,7 +234,10 @@ def handle_command(remote: AndroidTVRemote, raw: str) -> bool | None:
         print(f"    device: {remote.device_info}")
         print(f"    on: {remote.is_on}  volume: {remote.volume_info}")
         return False
-    if cmd in KEY_ALIASES and not arg:
+    if cmd in KEY_ALIASES:
+        if arg:
+            print(f"  !! '{cmd}' takes no argument (try 'key <KEYCODE>' for raw keycodes)")
+            return False
         return safe_send(remote.send_key_command, KEY_ALIASES[cmd])
     if cmd == "launch" and arg:
         print(f">>> Launching: {arg}")
@@ -337,7 +346,7 @@ async def async_main(
                 await run_recover(remote)
             else:
                 await run_interactive(remote)
-        except ConnectionClosed:
+        except (CannotConnect, ConnectionClosed, OSError, RuntimeError):
             print(">>> Lost connection to the TV.")
             return EXIT_CONNECT
         print(">>> Disconnected.")
