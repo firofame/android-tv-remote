@@ -89,7 +89,7 @@ def test_print_summary_lists_devices(capsys):
     assert "Found 1 device" in out and "10.0.0.2" in out
 
 
-@pytest.mark.parametrize("argv", [["abc"], ["0"], ["-5"]])
+@pytest.mark.parametrize("argv", [["abc"], ["0"], ["-5"], ["nan"], ["inf"]])
 def test_parse_args_rejects_bad_timeout(argv):
     with pytest.raises(SystemExit):
         sd.parse_args(argv)
@@ -117,6 +117,24 @@ def test_main_network_error(monkeypatch, capsys):
         sd.main([])
     assert e.value.code == 1
     assert "Network error" in capsys.readouterr().err
+
+
+async def test_resolve_service_empty_server_falls_back_to_name(monkeypatch):
+    monkeypatch.setattr(sd, "AsyncServiceInfo", lambda *a: fake_info(server=""))
+    scanner = sd.Scanner()
+    dev = await scanner.resolve_service(None, sd.SERVICE_TYPE, NAME)
+    assert dev["name"] == NAME.rstrip(".")
+
+
+async def test_wait_pending_swallows_task_crashes(monkeypatch, capsys):
+    def exploding_info(*_a):
+        raise RuntimeError("bad service info")
+
+    monkeypatch.setattr(sd, "AsyncServiceInfo", exploding_info)
+    scanner = sd.Scanner()
+    scanner.on_service_state_change(None, sd.SERVICE_TYPE, NAME, ServiceStateChange.Added)
+    await scanner.wait_pending()  # must not raise
+    assert scanner.discovered == {}
 
 
 def test_no_real_network():

@@ -272,3 +272,73 @@ async def test_make_remote_uses_config(good_config):
     remote = tr.make_remote(good_config)
     assert remote.host == "1.2.3.4"
     remote.disconnect()
+
+
+def test_load_config_strips_cert_paths_and_blank_falls_back():
+    cfg = tr.load_config({"CERT_FILE": "  c.pem  ", "KEY_FILE": "   "})
+    assert cfg.cert_file == "c.pem"
+    assert cfg.key_file == "./certs/tv_key.pem"
+
+
+def test_validate_config_rejects_directory_as_cert(tmp_path):
+    problems = tr.validate_config(
+        tr.Config("1.2.3.4", str(tmp_path), str(tmp_path / "k")), need_certs=True
+    )
+    assert any("CERT_FILE not found" in p for p in problems)
+
+
+def test_handle_command_alias_with_argument_is_rejected(capsys):
+    remote = FakeRemote()
+    assert tr.handle_command(remote, "settings foo") is False
+    assert remote.calls == []
+    assert "takes no argument" in capsys.readouterr().out
+
+
+def test_handle_command_extra_whitespace_between_cmd_and_arg():
+    remote = FakeRemote()
+    assert tr.handle_command(remote, "key   dpAd_center") is True
+    assert tr.handle_command(remote, "launch    com.example.App") is True
+    assert remote.calls == [("key", "DPAD_CENTER"), ("launch", "com.example.App")]
+
+
+def test_safe_send_reraises_connection_errors():
+    def broken(*_args):
+        raise OSError("transport closed")
+
+    with pytest.raises(OSError, match="transport closed"):
+        tr.safe_send(broken, "HOME")
+
+
+async def test_main_send_connection_error_exits_connect(good_config):
+    class Broken(FakeRemote):
+        def send_key_command(self, key):
+            raise OSError("write failed")
+
+    remote = Broken()
+    code = await tr.async_main(["recover"], config=good_config, remote_factory=lambda c: remote)
+    assert code == tr.EXIT_CONNECT
+    assert remote.disconnected
+
+
+async def test_pair_value_error_code_is_retried(tmp_path):
+    class Flaky(FakeRemote):
+        async def async_finish_pairing(self, code):
+            self.calls.append(("finish_pairing", code))
+            if code != "ABC123":
+                raise ValueError("bad code")
+
+    cfg = tr.Config("1.2.3.4", str(tmp_path / "c"), str(tmp_path / "k"))
+    remote = Flaky()
+    assert await tr.run_pair(remote, cfg, inputs("nope", "ABC123")) == tr.EXIT_OK
+    assert remote.calls.count(("start_pairing",)) == 2
+
+
+async def test_pair_eof_after_wrong_code_cancels(tmp_path):
+    cfg = tr.Config("1.2.3.4", str(tmp_path / "c"), str(tmp_path / "k"))
+    assert await tr.run_pair(FakeRemote(), cfg, inputs("bad")) == tr.EXIT_AUTH
+
+
+def test_parse_args_defaults_and_verbose():
+    args = tr.parse_args([])
+    assert args.mode == "recover" and args.verbose is False
+    assert tr.parse_args(["-v", "pair"]).verbose is True
