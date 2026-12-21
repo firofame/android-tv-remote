@@ -1,7 +1,7 @@
 # Handover
 
-What the code can't tell you: options we rejected, and why. The code already shows what we chose.
+Only what the code, README and git history can't tell you: options rejected in discussion and never committed, the user's reasons, live state, open items.
 
 ## Rejected options
 
-- Picking a TV automatically: it could control the wrong TV, so `TV_HOST` is required.
+- None recorded yet.
